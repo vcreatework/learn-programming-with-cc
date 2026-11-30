@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>React effects and data fetching</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-root="../" data-lesson="react-effects">
+<div class="page">
+  <h1>Effects and fetching data</h1>
+  <p class="lead">Effects let a component sync with things outside React: the network, timers, the browser. The most common use is loading data from an API.</p>
+  <div class="meta"><span class="pill">Module 3</span><span class="pill">90 min</span></div>
+
+  <span class="section-label">Lesson</span>
+  <h2>useEffect</h2>
+<pre><code>import { useEffect, useState } from "react";
+
+useEffect(() =&gt; {
+  // runs after the component renders
+  return () =&gt; { /* optional cleanup: runs before the next effect and on unmount */ };
+}, [dependencies]);</code></pre>
+  <table>
+    <tr><th>Dependency array</th><th>Effect runs&hellip;</th></tr>
+    <tr><td><code>[]</code></td><td>once, after the first render</td></tr>
+    <tr><td><code>[userId]</code></td><td>after the first render and whenever <code>userId</code> changes</td></tr>
+    <tr><td>(missing)</td><td>after every render: rarely what you want</td></tr>
+  </table>
+  <p>Include every value from the component that the effect uses. The ESLint rule <code>react-hooks/exhaustive-deps</code> checks this for you.</p>
+
+  <h2>Fetching data properly: loading, error, data</h2>
+<pre><code>type User = { id: number; name: string; email: string };
+
+function UserList() {
+  const [users, setUsers] = useState&lt;User[]&gt;([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState&lt;string | null&gt;(null);
+
+  useEffect(() =&gt; {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const res = await fetch("https://jsonplaceholder.typicode.com/users",
+                                { signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setUsers(await res.json());
+      } catch (err) {
+        if ((err as Error).name !== "AbortError") setError((err as Error).message);
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+    return () =&gt; controller.abort();   // cancel if the component unmounts
+  }, []);
+
+  if (loading) return &lt;p&gt;Loading&hellip;&lt;/p&gt;;
+  if (error) return &lt;p role="alert"&gt;Error: {error}&lt;/p&gt;;
+  return &lt;ul&gt;{users.map(u =&gt; &lt;li key={u.id}&gt;{u.name}&lt;/li&gt;)}&lt;/ul&gt;;
+}</code></pre>
+  <p>Every real screen needs these three states. Interviewers notice when you handle loading and errors without being asked.</p>
+
+  <h2>Re-fetching when an input changes</h2>
+<pre><code>function UserPosts({ userId }: { userId: number }) {
+  const [posts, setPosts] = useState&lt;Post[]&gt;([]);
+  useEffect(() =&gt; {
+    let ignore = false;                       // avoid showing stale results
+    fetch(`https://jsonplaceholder.typicode.com/users/${userId}/posts`)
+      .then(r =&gt; r.json())
+      .then(data =&gt; { if (!ignore) setPosts(data); });
+    return () =&gt; { ignore = true; };
+  }, [userId]);                               // runs again when userId changes
+  /* ... */
+}</code></pre>
+  <p>If the user clicks quickly between users, an old slow response could arrive after a newer one. The cleanup flag (or AbortController) prevents that "race condition".</p>
+
+  <h2>Extract it: a custom hook</h2>
+<pre><code>function useFetch&lt;T&gt;(url: string) {
+  const [data, setData] = useState&lt;T | null&gt;(null);
+  const [error, setError] = useState&lt;string | null&gt;(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() =&gt; {
+    const c = new AbortController();
+    setLoading(true); setError(null);
+    fetch(url, { signal: c.signal })
+      .then(r =&gt; { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then(setData)
+      .catch(e =&gt; { if (e.name !== "AbortError") setError(e.message); })
+      .finally(() =&gt; setLoading(false));
+    return () =&gt; c.abort();
+  }, [url]);
+  return { data, error, loading };
+}
+
+const { data: users, loading, error } = useFetch&lt;User[]&gt;("/api/users");</code></pre>
+  <div class="callout tip"><p>In real jobs, teams usually use <strong>TanStack Query</strong> (React Query) for server data: caching, retries and refetching for free. Learn the manual version first so you understand what it does for you, then try it in the capstone.</p></div>
+
+  <h2>When you do NOT need an effect</h2>
+  <ul>
+    <li>Computing values from props/state: just compute during render.</li>
+    <li>Responding to a click: do it in the event handler, not in an effect that watches state.</li>
+  </ul>
+
+  <span class="section-label">Quiz</span>
+  <h2>Quiz</h2>
+  <div class="quiz" data-answer="c">
+    <p class="q">1. <code>useEffect(fn, [])</code> runs&hellip;</p>
+    <ol><li>Before every render</li><li>After every render</li><li>Once after the first render (plus cleanup on unmount)</li><li>Never</li></ol>
+    <details><summary>Show answer</summary><p><strong>c.</strong> An empty array means no dependencies, so it never needs to re-run. (In development with StrictMode, React runs it twice on purpose to reveal missing cleanups.)</p></details>
+  </div>
+  <div class="quiz" data-answer="a">
+    <p class="q">2. Why return <code>() =&gt; controller.abort()</code> from an effect that fetches?</p>
+    <ol><li>To cancel the request if the component unmounts or the dependency changes</li><li>To make fetch faster</li><li>Because effects must return a function</li><li>To retry on error</li></ol>
+    <details><summary>Show answer</summary><p><strong>a.</strong> Cleanup prevents setting state from an outdated or abandoned request.</p></details>
+  </div>
+  <div class="quiz" data-answer="b">
+    <p class="q">3. You want <code>fullName</code> from <code>first</code> and <code>last</code> state. Best approach?</p>
+    <ol><li>A <code>useEffect</code> that calls <code>setFullName</code></li><li><code>const fullName = `${first} ${last}`</code> during render</li><li>A ref</li><li>Store it in localStorage</li></ol>
+    <details><summary>Show answer</summary><p><strong>b.</strong> Derived values should be computed during render. An effect adds an extra render and can get out of sync.</p></details>
+  </div>
+
+  <span class="section-label">Simple questions</span>
+  <h2>Simple questions</h2>
+  <p><strong>1. What three UI states should every data-loading screen handle?</strong></p>
+  <details><summary>Show answer</summary><p>Loading, error, and success (data). A good fourth one is empty (success but no items).</p></details>
+  <p><strong>2. What is a race condition in data fetching and how do you prevent it?</strong></p>
+  <details><summary>Show answer</summary><p>When an older request finishes after a newer one and overwrites the newer data. Prevent it with an ignore flag or AbortController in the effect's cleanup.</p></details>
+  <p><strong>3. Why create custom hooks?</strong></p>
+  <details><summary>Show answer</summary><p>To reuse stateful logic (like fetching with loading/error) across components and keep components short. A custom hook is just a function whose name starts with <code>use</code> and that calls other hooks.</p></details>
+
+  <span class="section-label">Your own test</span>
+  <div class="exercise">
+    <h3>Exercise: public posts page from an API</h3>
+    <p>Build the first version of the capstone's <strong>public page</strong> (no login), using JSONPlaceholder until your own API exists:</p>
+    <ol>
+      <li>Write a <code>useFetch&lt;T&gt;</code> hook (try without looking).</li>
+      <li>Page shows the first 10 posts from <code>/posts</code> as cards with title and body, plus loading and error states.</li>
+      <li>A search input filters posts by title (client-side, derived, no effect).</li>
+      <li>Clicking a post shows its comments (<code>/posts/:id/comments</code>) below it. Clicking another post must not show stale comments.</li>
+      <li>Test the error state by breaking the URL on purpose.</li>
+    </ol>
+    <details><summary>Show sample solution</summary>
+<pre><code>// useFetch as in the lesson, in src/useFetch.ts
+
+type Post = { id: number; title: string; body: string };
+type Comment = { id: number; name: string; body: string };
+const API = "https://jsonplaceholder.typicode.com";
+
+function Comments({ postId }: { postId: number }) {
+  const { data, loading, error } = useFetch&lt;Comment[]&gt;(`${API}/posts/${postId}/comments`);
+  if (loading) return &lt;p&gt;Loading comments&hellip;&lt;/p&gt;;
+  if (error) return &lt;p role="alert"&gt;{error}&lt;/p&gt;;
+  return &lt;ul&gt;{data!.map(c =&gt; &lt;li key={c.id}&gt;&lt;b&gt;{c.name}&lt;/b&gt;: {c.body}&lt;/li&gt;)}&lt;/ul&gt;;
+}
+
+export default function PublicPage() {
+  const { data, loading, error } = useFetch&lt;Post[]&gt;(`${API}/posts?_limit=10`);
+  const [q, setQ] = useState("");
+  const [openId, setOpenId] = useState&lt;number | null&gt;(null);
+
+  if (loading) return &lt;p&gt;Loading&hellip;&lt;/p&gt;;
+  if (error) return &lt;p role="alert"&gt;Could not load posts: {error}&lt;/p&gt;;
+
+  const visible = data!.filter(p =&gt; p.title.toLowerCase().includes(q.toLowerCase()));
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;Blog&lt;/h1&gt;
+      &lt;input placeholder="Search" value={q} onChange={e =&gt; setQ(e.target.value)} /&gt;
+      {visible.length === 0 &amp;&amp; &lt;p&gt;No posts match.&lt;/p&gt;}
+      {visible.map(p =&gt; (
+        &lt;article key={p.id} onClick={() =&gt; setOpenId(p.id === openId ? null : p.id)}&gt;
+          &lt;h2&gt;{p.title}&lt;/h2&gt;&lt;p&gt;{p.body}&lt;/p&gt;
+          {openId === p.id &amp;&amp; &lt;Comments postId={p.id} /&gt;}
+        &lt;/article&gt;
+      ))}
+    &lt;/main&gt;
+  );
+}
+// Stale comments cannot appear: useFetch re-runs and aborts when the URL (postId) changes.</code></pre>
+    </details>
+  </div>
+</div>
+<script src="../assets/course.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

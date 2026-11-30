@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Capstone plan</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-root="../" data-lesson="capstone-plan">
+<div class="page">
+  <h1>Capstone: put it all together</h1>
+  <p class="lead">You will build one real full-stack app yourself, step by step: a <strong>public site anyone can visit without logging in</strong>, and an <strong>admin dashboard behind a login</strong>. It uses every technology in this course.</p>
+  <div class="meta"><span class="pill">Runs alongside every module</span><span class="pill">8 milestones</span><span class="pill">about 1 per week</span></div>
+
+  <div class="callout"><p><strong>How to use this page.</strong> Each milestone says what to build and how you know it is done. Try it yourself first. Hints and sample code are hidden; open them only when stuck. Commit after every task and open a PR for every milestone, as if you were on a team.</p></div>
+
+  <h2>What you are building: "DevBoard"</h2>
+  <p>A small content site for publishing posts (articles, notes, announcements).</p>
+  <table>
+    <tr><th>Part</th><th>Who</th><th>Features</th></tr>
+    <tr><td><strong>Public site</strong> (no login)</td><td>Anyone</td><td>List of published posts with search and pagination, post detail page, a contact form that saves messages</td></tr>
+    <tr><td><strong>Admin dashboard</strong> (login required)</td><td>Admins and editors</td><td>Login, stats cards (posts, drafts, messages), create / edit / publish / delete posts, read contact messages, manage users (admin only)</td></tr>
+    <tr><td><strong>API</strong></td><td>Both</td><td>NestJS REST API; public endpoints are open, admin endpoints need a JWT and a role</td></tr>
+  </table>
+
+  <h3>Architecture</h3>
+<pre><code>  Browser
+    |
+    |  React app (Vite + TypeScript)
+    |    /             public pages  ---- no token
+    |    /admin/*      dashboard     ---- sends "Authorization: Bearer &lt;JWT&gt;"
+    v
+  NestJS API  (:3000/api)
+    |  /api/posts (GET public)         /api/admin/posts (CRUD, JWT)
+    |  /api/messages (POST public)     /api/admin/messages (GET, JWT)
+    |  /api/auth/login                 /api/admin/users (JWT + admin role)
+    v
+  PostgreSQL (:5432)
+
+  docker compose up  -&gt;  starts web, api and db together
+  GitHub Actions     -&gt;  lint + test + build on every PR</code></pre>
+
+  <h3>Data model</h3>
+<pre><code>users     (id, email UNIQUE, password_hash, name, role 'admin'|'editor', created_at)
+posts     (id, title, slug UNIQUE, body, published BOOLEAN, author_id -&gt; users.id, created_at, updated_at)
+messages  (id, name, email, body, read BOOLEAN, created_at)</code></pre>
+
+  <h3>Repository layout (monorepo)</h3>
+<pre><code>devboard/
+  web/                 React app
+  api/                 NestJS app
+  docker-compose.yml
+  .github/workflows/ci.yml
+  README.md            how to run it, screenshots, what you learned</code></pre>
+
+  <h2>Milestone 1: repo and plan <small>(after the Git module)</small></h2>
+  <ol>
+    <li>Create a GitHub repo <code>devboard</code> with a README describing the features above in your own words.</li>
+    <li>Turn on branch protection for <code>main</code> (Settings &rarr; Branches): require a pull request before merging.</li>
+    <li>Create GitHub Issues for each milestone below and put them on a Project board (To do / Doing / Done).</li>
+  </ol>
+  <p><strong>Done when:</strong> you cannot push directly to main, and 8 issues exist.</p>
+
+  <h2>Milestone 2: React UI with fake data <small>(after the React module)</small></h2>
+  <ol>
+    <li><code>npm create vite@latest web -- --template react-ts</code></li>
+    <li>Add React Router with routes: <code>/</code>, <code>/posts/:slug</code>, <code>/contact</code>, <code>/admin/login</code>, <code>/admin</code>, <code>/admin/posts</code>, <code>/admin/posts/new</code>, <code>/admin/posts/:id/edit</code>, <code>/admin/messages</code>.</li>
+    <li>Build the public layout (header, footer) and the admin layout (sidebar + content) as separate layout components.</li>
+    <li>Reuse your exercises from the React lessons: StatCards, PostsTable, NewPostForm, public posts list.</li>
+    <li>Fake auth for now: an <code>AuthContext</code> with <code>user</code>, <code>login()</code> and <code>logout()</code>. A <code>RequireAuth</code> component redirects to <code>/admin/login</code> when there is no user.</li>
+  </ol>
+  <p><strong>Done when:</strong> visiting <code>/admin</code> logged out sends you to the login page; the public pages work without login.</p>
+  <details><summary>Hint: protected route with React Router</summary>
+<pre><code>// main.tsx: createBrowserRouter with nested routes
+const router = createBrowserRouter([
+  { path: "/", element: &lt;PublicLayout /&gt;, children: [
+    { index: true, element: &lt;HomePage /&gt; },
+    { path: "posts/:slug", element: &lt;PostPage /&gt; },
+    { path: "contact", element: &lt;ContactPage /&gt; },
+  ]},
+  { path: "/admin/login", element: &lt;LoginPage /&gt; },
+  { path: "/admin", element: &lt;RequireAuth&gt;&lt;AdminLayout /&gt;&lt;/RequireAuth&gt;, children: [
+    { index: true, element: &lt;DashboardPage /&gt; },
+    { path: "posts", element: &lt;AdminPostsPage /&gt; },
+    { path: "messages", element: &lt;MessagesPage /&gt; },
+  ]},
+]);
+
+function RequireAuth({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const location = useLocation();
+  if (!user) return &lt;Navigate to="/admin/login" state={{ from: location }} replace /&gt;;
+  return &lt;&gt;{children}&lt;/&gt;;
+}</code></pre>
+  </details>
+
+  <h2>Milestone 3: database <small>(after the PostgreSQL module)</small></h2>
+  <ol>
+    <li>Run Postgres in Docker for now: <code>docker run --name devboard-db -e POSTGRES_PASSWORD=dev -p 5432:5432 -d postgres:16</code></li>
+    <li>Write <code>schema.sql</code> creating the three tables with primary keys, foreign key, UNIQUE and NOT NULL constraints.</li>
+    <li>Write <code>seed.sql</code> with 2 users and 10 posts. Write queries for: published posts newest first with author name (JOIN), count of drafts per author (GROUP BY), and posts whose title contains a word (ILIKE).</li>
+    <li>Add an index that helps the "published posts newest first" query.</li>
+  </ol>
+  <p><strong>Done when:</strong> all queries run and you can explain why your index helps.</p>
+  <details><summary>Hint: schema</summary>
+<pre><code>CREATE TABLE users (
+  id SERIAL PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'editor' CHECK (role IN ('admin','editor')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE posts (
+  id SERIAL PRIMARY KEY,
+  title TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  body TEXT NOT NULL,
+  published BOOLEAN NOT NULL DEFAULT false,
+  author_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX posts_published_created_idx ON posts (published, created_at DESC);</code></pre>
+  </details>
+
+  <h2>Milestone 4: NestJS API <small>(after the NestJS module)</small></h2>
+  <ol>
+    <li><code>npx @nestjs/cli new api</code>. Add a global prefix <code>api</code> and a global <code>ValidationPipe</code>.</li>
+    <li>Connect Postgres with TypeORM or Prisma, using an environment variable <code>DATABASE_URL</code>. Use migrations instead of <code>schema.sql</code> from now on.</li>
+    <li>Public endpoints: <code>GET /api/posts?page=1&amp;limit=10&amp;q=</code> (published only, paginated), <code>GET /api/posts/:slug</code>, <code>POST /api/messages</code>.</li>
+    <li>Admin endpoints (no auth yet): <code>GET/POST/PATCH/DELETE /api/admin/posts</code>, <code>GET /api/admin/messages</code>, <code>GET /api/admin/stats</code>.</li>
+    <li>DTOs with class-validator: title 3 to 200 characters, email must be valid, and so on. Wrong input returns 400 with a useful message.</li>
+  </ol>
+  <p><strong>Done when:</strong> every endpoint works from a REST client (Thunder Client, Postman or curl) and returns correct status codes (200, 201, 204, 400, 404).</p>
+  <details><summary>Hint: a paginated response shape</summary>
+<pre><code>// GET /api/posts?page=2&amp;limit=10
+{
+  "data": [ { "id": 11, "title": "...", "slug": "...", "createdAt": "..." } ],
+  "meta": { "page": 2, "limit": 10, "total": 37, "totalPages": 4 }
+}</code></pre>
+  </details>
+
+  <h2>Milestone 5: real login and roles <small>(after REST API &amp; security)</small></h2>
+  <ol>
+    <li><code>POST /api/auth/login</code> checks the email and a bcrypt (or argon2) password hash, and returns a JWT with <code>sub</code> (user id) and <code>role</code>.</li>
+    <li>A <code>JwtAuthGuard</code> protects every <code>/api/admin/*</code> route. A <code>RolesGuard</code> + <code>@Roles('admin')</code> decorator protects user management.</li>
+    <li>In React, replace the fake auth: store the token, send it in the <code>Authorization</code> header, and log out automatically on a 401.</li>
+    <li>Enable CORS only for your front-end origin. Never return <code>password_hash</code> from any endpoint.</li>
+  </ol>
+  <p><strong>Done when:</strong> the dashboard works end to end; an editor gets 403 on user management; calling an admin endpoint without a token gives 401.</p>
+  <details><summary>Hint: where to keep the token?</summary><p>For learning, <code>localStorage</code> is simplest. Know the trade-off for interviews: localStorage is readable by any script on the page (XSS risk); an httpOnly cookie is not, but then you must think about CSRF. Many production apps use a short-lived access token plus an httpOnly refresh cookie.</p></details>
+
+  <h2>Milestone 6: tests <small>(after the Testing module)</small></h2>
+  <ol>
+    <li>API: unit tests for <code>PostsService</code> (slug generation, pagination math) and e2e tests with Supertest for login and one protected route.</li>
+    <li>Web: Vitest + React Testing Library tests for the login form validation and the posts table empty state.</li>
+  </ol>
+  <p><strong>Done when:</strong> <code>npm test</code> passes in both <code>api</code> and <code>web</code>.</p>
+
+  <h2>Milestone 7: Docker Compose <small>(after the Docker module)</small></h2>
+  <ol>
+    <li>Write a multi-stage <code>Dockerfile</code> for <code>api</code> and one for <code>web</code> (build with Node, serve the static files with nginx).</li>
+    <li>Write <code>docker-compose.yml</code> with services <code>db</code>, <code>api</code>, <code>web</code>. Use a named volume for Postgres data, a healthcheck on db, and an <code>.env</code> file for secrets (committed as <code>.env.example</code> only).</li>
+  </ol>
+  <p><strong>Done when:</strong> on a fresh clone, <code>docker compose up --build</code> starts everything and the site works at <code>http://localhost:8080</code>.</p>
+  <details><summary>Hint: docker-compose.yml skeleton</summary>
+<pre><code>services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: devboard
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: devboard
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devboard"]
+      interval: 5s
+      retries: 10
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgres://devboard:${DB_PASSWORD}@db:5432/devboard
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["3000:3000"]
+  web:
+    build: ./web
+    depends_on: [api]
+    ports: ["8080:80"]
+volumes:
+  db-data:</code></pre>
+  </details>
+
+  <h2>Milestone 8: CI with GitHub Actions <small>(after the GitHub Actions module)</small></h2>
+  <ol>
+    <li>Workflow <code>.github/workflows/ci.yml</code> runs on every pull request: install, lint, test and build for both <code>api</code> and <code>web</code>.</li>
+    <li>The API e2e tests use a Postgres <em>service container</em> in the workflow.</li>
+    <li>Make the CI check required in branch protection.</li>
+    <li>Bonus: on merge to main, build and push Docker images to GitHub Container Registry, or deploy the web app to GitHub Pages / the API to a free host.</li>
+  </ol>
+  <p><strong>Done when:</strong> a PR with a failing test cannot be merged.</p>
+  <details><summary>Hint: ci.yml skeleton</summary>
+<pre><code>name: CI
+on: [pull_request]
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: test, POSTGRES_DB: devboard_test }
+        ports: ["5432:5432"]
+        options: &gt;-
+          --health-cmd pg_isready --health-interval 5s --health-retries 10
+    defaults: { run: { working-directory: api } }
+    env:
+      DATABASE_URL: postgres://postgres:test@localhost:5432/devboard_test
+      JWT_SECRET: test-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: api/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:e2e
+      - run: npm run build
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test -- --run
+      - run: npm run build</code></pre>
+  </details>
+
+  <h2>Finish: make it interview-ready</h2>
+  <ul>
+    <li>README with screenshots of the public site and dashboard, a "How to run" section (one command), and an architecture diagram.</li>
+    <li>A short "Decisions" section: why NestJS, why JWT, how you paginate, what you would do next (caching, rate limiting, image uploads).</li>
+    <li>Practise a 2-minute walkthrough of the project out loud. This is the story you will tell in interviews.</li>
+  </ul>
+
+  <span class="section-label">Simple questions</span>
+  <h2>Check yourself (after finishing)</h2>
+  <p><strong>1. Why are public and admin endpoints under different paths?</strong></p>
+  <details><summary>Show answer</summary><p>It makes the security boundary obvious: one guard can protect everything under <code>/api/admin</code>, and public endpoints can only ever return published data. It also keeps admin-only fields out of public responses.</p></details>
+  <p><strong>2. Why does the front-end check (RequireAuth) not make the app secure on its own?</strong></p>
+  <details><summary>Show answer</summary><p>Anyone can call the API directly or change front-end code in their browser. The front-end redirect is only for user experience; real protection is the JWT and role guards on the server.</p></details>
+  <p><strong>3. Why does the api service wait for the db healthcheck?</strong></p>
+  <details><summary>Show answer</summary><p>A started container is not the same as a ready database. Without the healthcheck the API can start first, fail to connect and crash.</p></details>
+</div>
+<script src="../assets/course.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

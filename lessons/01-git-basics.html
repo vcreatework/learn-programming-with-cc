@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Git basics</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-root="../" data-lesson="git-basics">
+<div class="page">
+  <h1>Git basics: commits and history</h1>
+  <p class="lead">Git records snapshots of your project so you can go back in time, see who changed what, and work safely with a team.</p>
+  <div class="meta"><span class="pill">Module 1</span><span class="pill">60 min</span></div>
+
+  <span class="section-label">Lesson</span>
+  <h2>The three places your code lives</h2>
+  <p>Git has three areas. Understanding them explains almost every Git command:</p>
+  <table>
+    <tr><th>Area</th><th>What it is</th><th>Move files in with</th></tr>
+    <tr><td><strong>Working directory</strong></td><td>The files you edit</td><td>(just edit)</td></tr>
+    <tr><td><strong>Staging area</strong> (index)</td><td>The changes you have chosen for the next commit</td><td><code>git add</code></td></tr>
+    <tr><td><strong>Repository</strong> (history)</td><td>Saved snapshots called commits</td><td><code>git commit</code></td></tr>
+  </table>
+  <p>The staging area lets you commit only part of your work: for example, the bug fix but not the half-finished feature in another file.</p>
+
+  <h2>Your first repository</h2>
+<pre><code>mkdir git-practice &amp;&amp; cd git-practice
+git init                          # creates a hidden .git folder: this is the repository
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+
+echo "# Notes" &gt; README.md
+git status                        # README.md is "untracked"
+git add README.md                 # stage it
+git commit -m "Add README"        # save a snapshot
+git log --oneline                 # see history: a1b2c3d Add README</code></pre>
+  <p><code>git status</code> is your best friend. Run it before and after every command until it becomes a habit.</p>
+
+  <h2>Seeing what changed</h2>
+<pre><code>git diff              # working directory vs staging area (unstaged changes)
+git diff --staged     # staging area vs last commit (what will be committed)
+git log --oneline --graph --all   # history as a graph
+git show a1b2c3d      # one commit in detail</code></pre>
+
+  <h2>Writing good commits</h2>
+  <ul>
+    <li><strong>Small and focused:</strong> one logical change per commit. "Fix login redirect" is good; "stuff" is not.</li>
+    <li><strong>Imperative message:</strong> write it as a command: "Add user validation", not "Added" or "Adding".</li>
+    <li><strong>Commit often:</strong> a commit is a save point. Many small commits are easier to review and undo.</li>
+  </ul>
+
+  <h2>Ignoring files</h2>
+  <p>Some files must never be committed: dependencies, build output, secrets. List them in <code>.gitignore</code>:</p>
+<pre><code>node_modules/
+dist/
+.env</code></pre>
+  <div class="callout warn"><p>Never commit passwords or API keys. If you do by accident, removing them in a later commit is not enough: they stay in history. Rotate (change) the secret immediately.</p></div>
+
+  <h2>Undoing things</h2>
+  <table>
+    <tr><th>I want to&hellip;</th><th>Command</th></tr>
+    <tr><td>Throw away unstaged changes in a file</td><td><code>git restore file.txt</code></td></tr>
+    <tr><td>Unstage a file (keep the changes)</td><td><code>git restore --staged file.txt</code></td></tr>
+    <tr><td>Fix the message of my last commit (not pushed yet)</td><td><code>git commit --amend -m "Better message"</code></td></tr>
+    <tr><td>Undo a commit that is already pushed</td><td><code>git revert &lt;hash&gt;</code> (creates a new commit that reverses it)</td></tr>
+  </table>
+  <p>Rule of thumb: <strong>never rewrite history that others already have</strong> (pushed commits). Use <code>revert</code> for those.</p>
+
+  <h2>Remotes: GitHub</h2>
+<pre><code>git remote add origin https://github.com/you/git-practice.git
+git push -u origin main    # upload; -u remembers the link so next time just "git push"
+git pull                   # download and merge others' changes
+git clone &lt;url&gt;            # copy a remote repository to your machine</code></pre>
+
+  <span class="section-label">Quiz</span>
+  <h2>Quiz</h2>
+  <div class="quiz" data-answer="b">
+    <p class="q">1. What does <code>git add app.js</code> do?</p>
+    <ol>
+      <li>Saves app.js permanently in history</li>
+      <li>Puts the current changes of app.js in the staging area for the next commit</li>
+      <li>Uploads app.js to GitHub</li>
+      <li>Starts tracking app.js but ignores its changes</li>
+    </ol>
+    <details><summary>Show answer</summary><p><strong>b.</strong> <code>add</code> stages. Only <code>commit</code> saves to history, and only <code>push</code> uploads.</p></details>
+  </div>
+  <div class="quiz" data-answer="c">
+    <p class="q">2. You pushed a commit that broke production. Teammates already pulled it. What is the safe way to undo it?</p>
+    <ol>
+      <li><code>git reset --hard HEAD~1</code> then <code>git push --force</code></li>
+      <li>Delete the repository and re-create it</li>
+      <li><code>git revert &lt;hash&gt;</code> then push</li>
+      <li><code>git commit --amend</code></li>
+    </ol>
+    <details><summary>Show answer</summary><p><strong>c.</strong> Revert adds a new commit that undoes the change, so history stays consistent for everyone. Force-pushing a reset rewrites shared history and breaks teammates' copies.</p></details>
+  </div>
+  <div class="quiz" data-answer="a">
+    <p class="q">3. Which command shows the changes you have staged but not yet committed?</p>
+    <ol>
+      <li><code>git diff --staged</code></li>
+      <li><code>git diff</code></li>
+      <li><code>git log</code></li>
+      <li><code>git status --diff</code></li>
+    </ol>
+    <details><summary>Show answer</summary><p><strong>a.</strong> Plain <code>git diff</code> shows unstaged changes; <code>--staged</code> shows what the next commit will contain.</p></details>
+  </div>
+
+  <span class="section-label">Simple questions</span>
+  <h2>Simple questions</h2>
+  <p><strong>1. Explain the difference between <code>commit</code> and <code>push</code>.</strong></p>
+  <details><summary>Show answer</summary><p>Commit saves a snapshot to your <em>local</em> repository. Push uploads your local commits to a <em>remote</em> (like GitHub) so others can see them. You can commit many times offline and push once.</p></details>
+  <p><strong>2. Why does the staging area exist?</strong></p>
+  <details><summary>Show answer</summary><p>It lets you choose exactly which changes go into a commit, so each commit stays small and focused even if you edited several things at once.</p></details>
+  <p><strong>3. What should go in <code>.gitignore</code> for a Node.js project?</strong></p>
+  <details><summary>Show answer</summary><p>At least <code>node_modules/</code> (re-installable dependencies), build output like <code>dist/</code> or <code>build/</code>, and secrets like <code>.env</code>. Also log files and editor/OS junk such as <code>.DS_Store</code>.</p></details>
+
+  <span class="section-label">Your own test</span>
+  <div class="exercise">
+    <h3>Exercise: a repo with clean history</h3>
+    <ol>
+      <li>Create a repo <code>git-practice</code> with <code>README.md</code> and a <code>.gitignore</code> that ignores <code>node_modules/</code> and <code>.env</code>.</li>
+      <li>Make at least <strong>4 small commits</strong> with good messages (for example: add README, add gitignore, add notes file, update notes).</li>
+      <li>Create a file <code>.env</code> with <code>SECRET=123</code> and prove with <code>git status</code> that Git ignores it.</li>
+      <li>Make a bad commit on purpose, then undo it with <code>git revert</code>.</li>
+      <li>Push the repo to a new GitHub repository.</li>
+    </ol>
+    <p>Done when <code>git log --oneline</code> shows your commits plus a "Revert ..." commit, and the repo is visible on GitHub without <code>.env</code>.</p>
+    <details><summary>Show sample solution</summary>
+<pre><code>mkdir git-practice &amp;&amp; cd git-practice &amp;&amp; git init -b main
+echo "# Git practice" &gt; README.md
+git add README.md &amp;&amp; git commit -m "Add README"
+printf "node_modules/\n.env\n" &gt; .gitignore
+git add .gitignore &amp;&amp; git commit -m "Add gitignore"
+echo "- git add stages changes" &gt; notes.md
+git add notes.md &amp;&amp; git commit -m "Add notes"
+echo "- git commit saves a snapshot" &gt;&gt; notes.md
+git commit -am "Add note about commit"
+
+echo "SECRET=123" &gt; .env
+git status          # .env is NOT listed: it is ignored
+
+echo "oops" &gt; notes.md
+git commit -am "Break notes"
+git log --oneline   # copy the hash of "Break notes"
+git revert &lt;hash&gt; --no-edit
+
+# create an empty repo on github.com first, then:
+git remote add origin https://github.com/&lt;you&gt;/git-practice.git
+git push -u origin main</code></pre>
+    </details>
+  </div>
+</div>
+<script src="../assets/course.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

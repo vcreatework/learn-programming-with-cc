@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Branches and pull requests</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-root="../" data-lesson="git-branches">
+<div class="page">
+  <h1>Branches, merges and pull requests</h1>
+  <p class="lead">This is how almost every software team works day to day: branch, commit, open a pull request, get a review, merge.</p>
+  <div class="meta"><span class="pill">Module 1</span><span class="pill">75 min</span></div>
+
+  <span class="section-label">Lesson</span>
+  <h2>What a branch is</h2>
+  <p>A branch is just a movable label pointing at a commit. <code>main</code> is the branch everyone trusts. You do new work on your own branch so <code>main</code> stays working.</p>
+<pre><code>git switch -c feature/login     # create a branch and move to it
+# ...edit, add, commit...
+git switch main                 # go back to main
+git branch                      # list branches (* marks the current one)</code></pre>
+
+  <h2>Merging</h2>
+<pre><code>git switch main
+git pull                        # get the latest main first
+git merge feature/login         # bring the branch's commits into main</code></pre>
+  <p>If <code>main</code> has not moved since you branched, Git just slides the label forward (a <em>fast-forward</em>). Otherwise it creates a <em>merge commit</em> joining both lines of history.</p>
+
+  <h2>Merge conflicts</h2>
+  <p>A conflict happens when two branches changed the same lines. Git stops and marks the file:</p>
+<pre><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+const title = "Welcome";
+=======
+const title = "Hello there";
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature/greeting</code></pre>
+  <p>To resolve: edit the file to the version you want, delete the markers, then <code>git add</code> the file and <code>git commit</code>. Conflicts are normal, not a failure. Pull <code>main</code> into your branch often to keep them small.</p>
+
+  <h2>Rebase (in one paragraph)</h2>
+  <p><code>git rebase main</code> replays your branch's commits on top of the latest <code>main</code>, giving a straight history without merge commits. It rewrites your branch's commits, so only rebase branches that only you use. If you already pushed the branch, you will need <code>git push --force-with-lease</code>, which refuses to overwrite work someone else pushed.</p>
+
+  <h2>The pull request (PR) workflow</h2>
+  <ol>
+    <li>Create a branch from up-to-date <code>main</code>: <code>git switch -c feature/xyz</code></li>
+    <li>Commit small steps, push the branch: <code>git push -u origin feature/xyz</code></li>
+    <li>On GitHub, open a pull request from <code>feature/xyz</code> into <code>main</code>. Describe <em>what</em> changed, <em>why</em>, and <em>how to test</em> it.</li>
+    <li>CI runs (you will build this in the GitHub Actions module). Teammates review and comment.</li>
+    <li>Push fixes to the same branch: the PR updates automatically.</li>
+    <li>Merge once approved and green, then delete the branch.</li>
+  </ol>
+  <div class="callout tip"><p><strong>Interview tip:</strong> be ready to describe your team's workflow: branch naming, PR size, who reviews, what CI checks, and how you handle conflicts. Interviewers for 2+ years roles expect this.</p></div>
+
+  <h2>Reviewing someone else's PR</h2>
+  <ul>
+    <li>Does it do what the description says? Pull it and run it if needed: <code>git fetch origin &amp;&amp; git switch feature/xyz</code>.</li>
+    <li>Look for bugs, missing tests, unclear names, and security problems (secrets, unchecked input).</li>
+    <li>Be kind and specific: "Could this be null when the user is logged out?" beats "this is wrong".</li>
+  </ul>
+
+  <h2>Useful extras</h2>
+<pre><code>git stash          # put unfinished changes aside
+git stash pop      # bring them back
+git cherry-pick &lt;hash&gt;   # copy one commit onto the current branch
+git log main..feature/xyz --oneline   # commits on the branch that are not on main</code></pre>
+
+  <span class="section-label">Quiz</span>
+  <h2>Quiz</h2>
+  <div class="quiz" data-answer="c">
+    <p class="q">1. What is a Git branch, technically?</p>
+    <ol>
+      <li>A full copy of all project files</li>
+      <li>A separate repository</li>
+      <li>A movable pointer to a commit</li>
+      <li>A folder inside .git with diffs</li>
+    </ol>
+    <details><summary>Show answer</summary><p><strong>c.</strong> A branch is a lightweight label that points at a commit and moves forward as you commit. That is why creating branches is instant.</p></details>
+  </div>
+  <div class="quiz" data-answer="b">
+    <p class="q">2. Your branch is shared with a teammate who also pushes to it. Which is the risky choice?</p>
+    <ol>
+      <li><code>git pull</code> before pushing</li>
+      <li><code>git rebase main</code> and force-push</li>
+      <li><code>git merge main</code> into the branch</li>
+      <li>Opening a PR</li>
+    </ol>
+    <details><summary>Show answer</summary><p><strong>b.</strong> Rebasing rewrites commits your teammate already has; force-pushing can wipe their work. Merge <code>main</code> into a shared branch instead.</p></details>
+  </div>
+  <div class="quiz" data-answer="d">
+    <p class="q">3. After resolving a conflict in <code>app.ts</code> during a merge, what is next?</p>
+    <ol>
+      <li><code>git merge --abort</code></li>
+      <li><code>git push --force</code></li>
+      <li>Delete the branch</li>
+      <li><code>git add app.ts</code> then <code>git commit</code></li>
+    </ol>
+    <details><summary>Show answer</summary><p><strong>d.</strong> Staging the file tells Git the conflict is resolved; committing finishes the merge. <code>--abort</code> would throw the merge away.</p></details>
+  </div>
+
+  <span class="section-label">Simple questions</span>
+  <h2>Simple questions</h2>
+  <p><strong>1. Why do teams forbid pushing directly to <code>main</code>?</strong></p>
+  <details><summary>Show answer</summary><p>So every change is reviewed and tested by CI before it reaches the branch that gets deployed. It catches bugs early and spreads knowledge across the team. On GitHub this is enforced with branch protection rules.</p></details>
+  <p><strong>2. What makes a good pull request?</strong></p>
+  <details><summary>Show answer</summary><p>Small (ideally under a few hundred lines), focused on one thing, with a clear title and description (what, why, how to test), passing CI, and tests for new behaviour. Screenshots for UI changes.</p></details>
+  <p><strong>3. Merge vs rebase: when would you use each?</strong></p>
+  <details><summary>Show answer</summary><p>Merge keeps the true history and is safe on shared branches. Rebase gives a cleaner, linear history and is fine on your own unshared branch before opening or updating a PR. Many teams also use "squash and merge" on GitHub to turn a PR into one commit on main.</p></details>
+
+  <span class="section-label">Your own test</span>
+  <div class="exercise">
+    <h3>Exercise: create and fix a conflict, then ship a PR</h3>
+    <ol>
+      <li>In your <code>git-practice</code> repo, create branch <code>feature/a</code> and change line 1 of <code>README.md</code> to <code>"# Practice A"</code>. Commit.</li>
+      <li>Switch to <code>main</code>, change the same line to <code>"# Practice main"</code>. Commit.</li>
+      <li>Merge <code>feature/a</code> into <code>main</code>. Resolve the conflict by combining both into <code>"# Practice (main + A)"</code>.</li>
+      <li>Now create <code>feature/notes</code>, add a section to <code>notes.md</code>, push the branch and open a PR on GitHub with a proper description. Merge it on GitHub, then <code>git pull</code> on main locally.</li>
+    </ol>
+    <details><summary>Show sample solution</summary>
+<pre><code>git switch -c feature/a
+# edit README.md line 1 -&gt; # Practice A
+git commit -am "Rename README title (A)"
+git switch main
+# edit README.md line 1 -&gt; # Practice main
+git commit -am "Rename README title (main)"
+git merge feature/a          # CONFLICT in README.md
+# edit README.md: remove markers, keep "# Practice (main + A)"
+git add README.md
+git commit -m "Merge feature/a, combine titles"
+
+git switch -c feature/notes
+echo "## Branches\n- a branch is a pointer" &gt;&gt; notes.md
+git commit -am "Add branches notes"
+git push -u origin feature/notes
+# On GitHub: "Compare &amp; pull request"
+#   Title: Add notes about branches
+#   Description: What: new section. Why: study notes. How to test: read notes.md
+# Merge, delete branch, then locally:
+git switch main &amp;&amp; git pull
+git branch -d feature/notes</code></pre>
+    </details>
+  </div>
+</div>
+<script src="../assets/course.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

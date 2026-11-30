@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to learn this course</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-root="../" data-lesson="how-to-learn">
+<div class="page">
+  <h1>How to learn (and remember) this</h1>
+  <p class="lead">Ten minutes on method now saves weeks later. This lesson also sets up your tools.</p>
+  <div class="meta"><span class="pill">Module 0</span><span class="pill">20 min</span></div>
+
+  <span class="section-label">Lesson</span>
+  <h2>The learning loop</h2>
+  <p>Every lesson in this course follows the same loop. Use it the same way each time:</p>
+  <ol>
+    <li><strong>Read and type.</strong> Read the lesson once. Type every code example yourself instead of copying it. Your fingers learn syntax faster than your eyes.</li>
+    <li><strong>Close and recall.</strong> Do the quiz and the simple questions <em>before</em> opening any answer. Say the answer out loud or write it down. If you cannot, that is useful: it shows you exactly what to re-read.</li>
+    <li><strong>Build.</strong> Do the "your own test" exercise without looking at the sample solution. Use the official docs. Getting stuck for 15 minutes is normal; after 30 minutes, open a hint or the solution, then redo it from scratch the next day.</li>
+    <li><strong>Apply to the capstone.</strong> After each module, add that module's piece to your <a href="capstone.html">capstone app</a>.</li>
+    <li><strong>Review.</strong> Mark the lesson complete. The home page will bring it back after 1, 3, 7, 21 and 60 days.</li>
+  </ol>
+
+  <div class="callout">
+    <p><strong>Why this works.</strong> Two of the most reliable findings in learning research are <em>retrieval practice</em> (testing yourself beats re-reading) and <em>spacing</em> (reviewing over days beats cramming). Building a real project adds the third piece: you meet real errors, which is what jobs are made of.</p>
+  </div>
+
+  <h2>Set up your tools</h2>
+  <p>Install these once. You will use all of them.</p>
+  <table>
+    <tr><th>Tool</th><th>Why</th><th>Check it works</th></tr>
+    <tr><td><a href="https://nodejs.org">Node.js LTS</a></td><td>Runs JavaScript, React tooling and NestJS</td><td><code>node -v</code></td></tr>
+    <tr><td><a href="https://git-scm.com">Git</a></td><td>Version control</td><td><code>git --version</code></td></tr>
+    <tr><td><a href="https://code.visualstudio.com">VS Code</a></td><td>Editor (add ESLint and Prettier extensions)</td><td>open a folder</td></tr>
+    <tr><td><a href="https://www.docker.com/products/docker-desktop/">Docker Desktop</a></td><td>Containers and Docker Compose</td><td><code>docker compose version</code></td></tr>
+    <tr><td>A GitHub account</td><td>Hosting code, PRs, Actions</td><td>sign in on github.com</td></tr>
+  </table>
+  <p>On Windows, use Git Bash or WSL for the terminal commands in this course.</p>
+
+  <h2>Keep a learning log</h2>
+  <p>Create a file <code>LOG.md</code> in your capstone repo. After each session write three lines: what you learned, what confused you, and one question. These notes become great interview stories ("Tell me about a hard bug you fixed").</p>
+
+  <span class="section-label">Quiz</span>
+  <h2>Quiz</h2>
+  <div class="quiz" data-answer="c">
+    <p class="q">1. You just finished reading a lesson. What is the most effective next step?</p>
+    <ol>
+      <li>Read it again to make sure it sticks</li>
+      <li>Highlight the important parts</li>
+      <li>Close it and try to answer the questions from memory</li>
+      <li>Watch a video on the same topic</li>
+    </ol>
+    <details><summary>Show answer</summary><p><strong>c.</strong> Recalling from memory (retrieval practice) strengthens memory much more than re-reading or highlighting, which feel productive but mostly create familiarity.</p></details>
+  </div>
+  <div class="quiz" data-answer="b">
+    <p class="q">2. Which study plan will you remember best after a month?</p>
+    <ol>
+      <li>One 6-hour session on Saturday</li>
+      <li>Six 1-hour sessions spread over two weeks, with short reviews</li>
+      <li>Reading every lesson in one go, then doing exercises at the end</li>
+    </ol>
+    <details><summary>Show answer</summary><p><strong>b.</strong> Spacing practice across days (the spacing effect) gives much better long-term retention than the same time in one block.</p></details>
+  </div>
+
+  <span class="section-label">Simple questions</span>
+  <h2>Simple questions</h2>
+  <p><strong>1. Why should you type examples instead of copy-pasting them?</strong></p>
+  <details><summary>Show answer</summary><p>Typing forces you to notice every character (brackets, semicolons, names), so you build muscle memory and you make, and then fix, small mistakes. Copying skips all of that.</p></details>
+  <p><strong>2. What should you do if you are stuck on an exercise for 30 minutes?</strong></p>
+  <details><summary>Show answer</summary><p>Look at a hint or the solution, understand it, then close it and rebuild the exercise from scratch, ideally the next day. Being stuck forever wastes time; copying the answer without rebuilding teaches little.</p></details>
+
+  <span class="section-label">Your own test</span>
+  <div class="exercise">
+    <h3>Exercise: set up your workspace</h3>
+    <ol>
+      <li>Install every tool in the table above and run each "check" command.</li>
+      <li>Create a folder <code>fullstack-capstone</code> and inside it a file <code>LOG.md</code> with today's date and your three lines.</li>
+      <li>Write a weekly plan: which days and times you will study (aim for 5 days a week, 60 to 90 minutes).</li>
+    </ol>
+    <details><summary>Show sample solution</summary>
+<pre><code>$ node -v
+v22.x.x
+$ git --version
+git version 2.4x.x
+$ docker compose version
+Docker Compose version v2.x.x
+
+# LOG.md
+## 2026-11-30
+- Learned: the learning loop (read, recall, build, capstone, review)
+- Confused: nothing yet
+- Question: which database tool should I use to look at Postgres? (answer: try DBeaver or pgAdmin)
+
+# Plan
+Mon-Fri 7:00-8:30 pm: one lesson per day
+Saturday 2 h: capstone milestone
+Sunday: rest + 10 min review</code></pre>
+    </details>
+  </div>
+</div>
+<script src="../assets/course.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

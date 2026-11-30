@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TypeScript basics</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-root="../" data-lesson="ts-basics">
+<div class="page">
+  <h1>TypeScript basics</h1>
+  <p class="lead">TypeScript is JavaScript plus types. NestJS is written in it and most React jobs expect it. Types catch bugs before you run the code and make editors far smarter.</p>
+  <div class="meta"><span class="pill">Module 2</span><span class="pill">90 min</span></div>
+  <div class="callout"><p>Try examples in the <a href="https://www.typescriptlang.org/play">TypeScript Playground</a>, or locally: <code>npm i -D typescript tsx</code> then <code>npx tsx play.ts</code>.</p></div>
+
+  <span class="section-label">Lesson</span>
+  <h2>Basic types</h2>
+<pre><code>let title: string = "Hello";
+let count: number = 3;
+let done: boolean = false;
+let tags: string[] = ["a", "b"];
+let pair: [string, number] = ["age", 30];   // tuple
+
+let id = 42;          // inferred as number: you rarely need to annotate locals
+id = "x";             // error: Type 'string' is not assignable to type 'number'</code></pre>
+
+  <h2>Types for objects: type and interface</h2>
+<pre><code>interface User {
+  id: number;
+  name: string;
+  email?: string;          // optional
+  readonly createdAt: Date; // cannot be changed after creation
+}
+
+type Role = "admin" | "editor" | "viewer";   // union of string literals
+
+type Post = {
+  id: number;
+  title: string;
+  published: boolean;
+  author: User;
+};</code></pre>
+  <p><code>interface</code> and <code>type</code> are mostly interchangeable for objects. Common convention: <code>interface</code> for object shapes, <code>type</code> for unions and combinations. Pick one style per project.</p>
+
+  <h2>Functions</h2>
+<pre><code>function greet(user: User, loud = false): string {
+  const msg = `Hello ${user.name}`;
+  return loud ? msg.toUpperCase() : msg;
+}
+
+const sum = (nums: number[]): number =&gt; nums.reduce((a, b) =&gt; a + b, 0);
+
+async function fetchUser(id: number): Promise&lt;User&gt; { /* ... */ }</code></pre>
+
+  <h2>Unions and narrowing</h2>
+  <p>A union means "one of these". TypeScript makes you check which one before using it. This is called <em>narrowing</em>.</p>
+<pre><code>function format(value: string | number) {
+  if (typeof value === "number") return value.toFixed(2);  // here value is number
+  return value.trim();                                     // here value is string
+}
+
+type Result =
+  | { ok: true; data: User }
+  | { ok: false; error: string };          // a "discriminated union"
+
+function show(r: Result) {
+  if (r.ok) console.log(r.data.name);      // TS knows data exists
+  else console.log(r.error);
+}</code></pre>
+
+  <h2>Generics</h2>
+  <p>Generics are type parameters: "this works for any type T, and keeps track of which one".</p>
+<pre><code>function first&lt;T&gt;(items: T[]): T | undefined { return items[0]; }
+first([1, 2, 3]);       // number | undefined
+first(["a", "b"]);      // string | undefined
+
+interface ApiResponse&lt;T&gt; { data: T; total: number }
+const res: ApiResponse&lt;Post[]&gt; = { data: [], total: 0 };</code></pre>
+
+  <h2>Utility types you will use</h2>
+  <table>
+    <tr><th>Type</th><th>Meaning</th><th>Typical use</th></tr>
+    <tr><td><code>Partial&lt;User&gt;</code></td><td>all fields optional</td><td>update (PATCH) payloads</td></tr>
+    <tr><td><code>Pick&lt;User, "id" | "name"&gt;</code></td><td>only these fields</td><td>public view of a user</td></tr>
+    <tr><td><code>Omit&lt;User, "id"&gt;</code></td><td>all but these</td><td>create payloads (no id yet)</td></tr>
+    <tr><td><code>Record&lt;Role, string[]&gt;</code></td><td>object with these keys</td><td>lookup tables</td></tr>
+  </table>
+
+  <h2>any, unknown and type assertions</h2>
+<pre><code>let a: any = JSON.parse(text);      // turns type checking off: avoid
+let u: unknown = JSON.parse(text);  // safe: you must check before use
+if (typeof u === "object" &amp;&amp; u !== null &amp;&amp; "name" in u) { /* ... */ }
+
+const el = document.getElementById("app") as HTMLDivElement;  // "trust me" assertion</code></pre>
+  <p>Data from outside (API responses, request bodies) is not guaranteed to match your types at runtime. That is why NestJS validates request bodies with DTOs, which you will see later.</p>
+
+  <h2>tsconfig in one minute</h2>
+  <p><code>npx tsc --init</code> creates <code>tsconfig.json</code>. Keep <code>"strict": true</code>: it turns on the checks that actually catch bugs (like null checks).</p>
+
+  <span class="section-label">Quiz</span>
+  <h2>Quiz</h2>
+  <div class="quiz" data-answer="c">
+    <p class="q">1. Which type fits a PATCH request body that may update any field of <code>User</code>?</p>
+    <ol><li><code>User</code></li><li><code>Pick&lt;User, "name"&gt;</code></li><li><code>Partial&lt;User&gt;</code></li><li><code>User[]</code></li></ol>
+    <details><summary>Show answer</summary><p><strong>c.</strong> Partial makes every property optional, so the body can contain any subset.</p></details>
+  </div>
+  <div class="quiz" data-answer="b">
+    <p class="q">2. What is the main difference between <code>any</code> and <code>unknown</code>?</p>
+    <ol><li>None, they are aliases</li><li><code>unknown</code> forces you to check the type before using it; <code>any</code> disables checks</li><li><code>any</code> is only for numbers</li><li><code>unknown</code> cannot be assigned anything</li></ol>
+    <details><summary>Show answer</summary><p><strong>b.</strong> Prefer <code>unknown</code> for values you have not validated yet.</p></details>
+  </div>
+  <div class="quiz" data-answer="a">
+    <p class="q">3. Given <code>type Status = "draft" | "published"</code>, which is an error?</p>
+    <ol><li><code>const s: Status = "archived"</code></li><li><code>const s: Status = "draft"</code></li><li><code>let s: Status; s = "published"</code></li><li><code>const all: Status[] = []</code></li></ol>
+    <details><summary>Show answer</summary><p><strong>a.</strong> "archived" is not one of the allowed literal values.</p></details>
+  </div>
+
+  <span class="section-label">Simple questions</span>
+  <h2>Simple questions</h2>
+  <p><strong>1. Does TypeScript check types when the program runs?</strong></p>
+  <details><summary>Show answer</summary><p>No. Types are checked at compile time and then erased; the output is plain JavaScript. Runtime data still needs validation (for example with class-validator or zod).</p></details>
+  <p><strong>2. What is narrowing?</strong></p>
+  <details><summary>Show answer</summary><p>Using checks like <code>typeof</code>, <code>in</code>, <code>instanceof</code>, or a discriminant field (<code>if (r.ok)</code>) so TypeScript knows the more specific type inside that branch.</p></details>
+  <p><strong>3. Why use generics instead of <code>any</code>?</strong></p>
+  <details><summary>Show answer</summary><p>Generics keep the relationship between input and output types: <code>first&lt;T&gt;(T[]): T</code> returns the same type you passed in. <code>any</code> loses that information and allows mistakes.</p></details>
+
+  <span class="section-label">Your own test</span>
+  <div class="exercise">
+    <h3>Exercise: type the order report</h3>
+    <p>Convert your solution from the <a href="03-js-essentials.html">JavaScript essentials</a> exercise to TypeScript with <code>strict</code> on:</p>
+    <ol>
+      <li>Create a type <code>OrderStatus</code> (union of "paid", "pending", "cancelled") and an interface <code>Order</code>.</li>
+      <li>Type all four functions. <code>totalsByCustomer</code> returns <code>Record&lt;string, number&gt;</code>.</li>
+      <li>Write a generic <code>groupBy&lt;T, K extends string&gt;(items: T[], key: (item: T) =&gt; K): Record&lt;K, T[]&gt;</code> and use it to group orders by status.</li>
+      <li>Prove the types work: try <code>markPaid(orders, "2")</code> and see the compile error.</li>
+    </ol>
+    <details><summary>Show sample solution</summary>
+<pre><code>type OrderStatus = "paid" | "pending" | "cancelled";
+
+interface Order {
+  id: number;
+  customer: string;
+  total: number;
+  status: OrderStatus;
+}
+
+const paidTotal = (orders: Order[]): number =&gt;
+  orders.filter(o =&gt; o.status === "paid").reduce((s, o) =&gt; s + o.total, 0);
+
+const customers = (orders: Order[]): string[] =&gt;
+  [...new Set(orders.map(o =&gt; o.customer))];
+
+const totalsByCustomer = (orders: Order[]): Record&lt;string, number&gt; =&gt;
+  orders.reduce&lt;Record&lt;string, number&gt;&gt;((acc, o) =&gt; {
+    acc[o.customer] = (acc[o.customer] ?? 0) + o.total;
+    return acc;
+  }, {});
+
+const markPaid = (orders: Order[], id: number): Order[] =&gt;
+  orders.map(o =&gt; (o.id === id ? { ...o, status: "paid" } : o));
+
+function groupBy&lt;T, K extends string&gt;(items: T[], key: (item: T) =&gt; K): Record&lt;K, T[]&gt; {
+  return items.reduce((acc, item) =&gt; {
+    const k = key(item);
+    (acc[k] ??= []).push(item);
+    return acc;
+  }, {} as Record&lt;K, T[]&gt;);
+}
+
+const byStatus = groupBy(orders, o =&gt; o.status);  // Record&lt;OrderStatus, Order[]&gt;
+// markPaid(orders, "2");  // Error: Argument of type 'string' is not assignable to 'number'</code></pre>
+    </details>
+  </div>
+</div>
+<script src="../assets/course.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>
