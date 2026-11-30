@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Full-Stack Path</title>
+  <meta name="description" content="A step-by-step course from basics to a 2+ years developer level: React, NestJS, PostgreSQL, Docker Compose, GitHub Actions and the essentials around them.">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-root="./">
+<div class="page">
+  <section class="hero">
+    <h1>Full-Stack Path</h1>
+    <p class="lead">From the basics to the level expected of a developer with 2+ years of experience: React, NestJS, PostgreSQL, Docker Compose and GitHub Actions, plus Git, TypeScript, API design, testing, system design and interview prep.</p>
+    <p><a class="btn primary" href="lessons/00-how-to-learn.html">Start lesson 0 &rarr;</a></p>
+  </section>
+
+  <h2>How every lesson works</h2>
+  <ol class="steps">
+    <li><strong>Lesson.</strong> A short explanation with examples you can type and run.</li>
+    <li><strong>Quiz.</strong> Multiple choice. Click an option for instant feedback, then open the explanation.</li>
+    <li><strong>Simple questions.</strong> Answer in your own words first (out loud or on paper), then open the answer.</li>
+    <li><strong>Your own test.</strong> One hands-on exercise. Build it yourself; a sample solution is hidden until you open it.</li>
+  </ol>
+  <p>All answers are collapsed by default. Progress is saved in this browser only.</p>
+
+  <h2>Is this the best way to learn? My recommendation</h2>
+  <p>Lesson, quiz, exercise is a good loop, but on its own it tends to produce knowledge that fades and does not look like job experience. Three changes make it much stronger:</p>
+  <div class="callout tip">
+    <p><strong>1. Build one real project alongside the lessons.</strong> The <a href="lessons/capstone.html">capstone</a> is a single app (public page + admin dashboard) that grows with every module: React front end, NestJS API, PostgreSQL, Docker Compose, CI with GitHub Actions. After each module, add that piece to the capstone. This is what you will show and talk about in interviews.</p>
+    <p><strong>2. Retrieve, don't re-read.</strong> Close the lesson and answer from memory before opening any answer. Struggling a little is what makes it stick.</p>
+    <p><strong>3. Spaced review.</strong> When you mark a lesson complete it reappears in the <a href="#review">Review</a> list after 1, 3, 7, 21 and 60 days. Re-do its quiz and questions without peeking. Ten minutes a day beats a long weekend session.</p>
+  </div>
+  <p>A realistic pace is one lesson per day (about 60 to 90 minutes, including the exercise) and one capstone milestone per week. That is roughly three to four months to job-ready, if you also apply and practise interviews in the last month.</p>
+
+  <h2 id="review">Due for review today</h2>
+  <div id="review-list"></div>
+
+  <h2 id="roadmap">Roadmap</h2>
+  <p>Go in order. Each module builds on the one before, and each ends with a capstone milestone.</p>
+  <div class="grid" id="roadmap-grid"></div>
+
+  <h2>What "2+ years level" means here</h2>
+  <table>
+    <tr><th>Area</th><th>You should be able to&hellip;</th></tr>
+    <tr><td>Git</td><td>Work on feature branches, open and review PRs, resolve conflicts, rebase safely.</td></tr>
+    <tr><td>TypeScript</td><td>Type props, API responses and services; use generics and union types without fighting the compiler.</td></tr>
+    <tr><td>React</td><td>Build forms, lists, routing and protected pages; fetch data with loading and error states; split code into components and hooks.</td></tr>
+    <tr><td>NestJS</td><td>Build a REST API with modules, DTO validation, a database, JWT auth and role guards.</td></tr>
+    <tr><td>PostgreSQL</td><td>Design tables with relations, write JOINs and aggregates, add indexes, run migrations.</td></tr>
+    <tr><td>Docker Compose</td><td>Run front end, API and database locally with one command.</td></tr>
+    <tr><td>GitHub Actions</td><td>Run lint, tests and builds on every PR; deploy on merge.</td></tr>
+    <tr><td>Everything else</td><td>Write tests, explain trade-offs (caching, scaling), and talk clearly about your project in interviews.</td></tr>
+  </table>
+</div>
+<script src="assets/course.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

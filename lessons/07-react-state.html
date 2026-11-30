@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>React state, events and forms</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-root="../" data-lesson="react-state">
+<div class="page">
+  <h1>State, events and forms</h1>
+  <p class="lead">State is data a component remembers between renders. When state changes, React re-renders the component. This is the heart of React.</p>
+  <div class="meta"><span class="pill">Module 3</span><span class="pill">90 min</span></div>
+
+  <span class="section-label">Lesson</span>
+  <h2>useState</h2>
+<pre><code>import { useState } from "react";
+
+function Counter() {
+  const [count, setCount] = useState(0);   // [current value, setter]
+  return (
+    &lt;button onClick={() =&gt; setCount(count + 1)}&gt;
+      Clicked {count} times
+    &lt;/button&gt;
+  );
+}</code></pre>
+  <p>Each render is a snapshot. Calling <code>setCount</code> does not change <code>count</code> right away; it schedules a new render with the new value.</p>
+<pre><code>// Bug: count is the same snapshot value in both lines -&gt; adds 1, not 2
+setCount(count + 1); setCount(count + 1);
+// Fix: use the updater form when the new value depends on the old one
+setCount(c =&gt; c + 1); setCount(c =&gt; c + 1);</code></pre>
+
+  <h2>Updating objects and arrays: never mutate</h2>
+<pre><code>const [user, setUser] = useState({ name: "Ana", age: 30 });
+setUser({ ...user, age: 31 });                    // new object: React sees the change
+// user.age = 31  -&gt; WRONG: same object, React may not re-render
+
+const [todos, setTodos] = useState&lt;Todo[]&gt;([]);
+setTodos([...todos, newTodo]);                          // add
+setTodos(todos.filter(t =&gt; t.id !== id));               // remove
+setTodos(todos.map(t =&gt; t.id === id ? { ...t, done: !t.done } : t)); // update one</code></pre>
+  <p>These are exactly the array skills from the JavaScript module.</p>
+
+  <h2>Events</h2>
+<pre><code>&lt;button onClick={handleDelete}&gt;Delete&lt;/button&gt;         // pass the function
+&lt;button onClick={() =&gt; handleDelete(post.id)}&gt;Delete&lt;/button&gt;  // with an argument
+// &lt;button onClick={handleDelete()}&gt; -&gt; WRONG: calls it during render</code></pre>
+
+  <h2>Controlled forms</h2>
+  <p>In a controlled input, React state is the single source of truth for the value.</p>
+<pre><code>function LoginForm({ onLogin }: { onLogin: (email: string, password: string) =&gt; void }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState&lt;string | null&gt;(null);
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();                       // stop the browser's full-page submit
+    if (!email.includes("@")) return setError("Enter a valid email");
+    if (password.length &lt; 8) return setError("Password must be at least 8 characters");
+    setError(null);
+    onLogin(email, password);
+  }
+
+  return (
+    &lt;form onSubmit={handleSubmit}&gt;
+      &lt;label&gt;Email &lt;input value={email} onChange={e =&gt; setEmail(e.target.value)} /&gt;&lt;/label&gt;
+      &lt;label&gt;Password &lt;input type="password" value={password} onChange={e =&gt; setPassword(e.target.value)} /&gt;&lt;/label&gt;
+      {error &amp;&amp; &lt;p role="alert"&gt;{error}&lt;/p&gt;}
+      &lt;button type="submit" disabled={!email || !password}&gt;Log in&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre>
+  <p>For big forms, teams often use a library such as React Hook Form with zod validation. Learn the controlled pattern first; the libraries build on it.</p>
+
+  <h2>Lifting state up</h2>
+  <p>When two components need the same data, move the state to their closest common parent and pass it down as props, with callbacks to change it.</p>
+<pre><code>function PostsPage() {
+  const [posts, setPosts] = useState&lt;Post[]&gt;(initialPosts);
+  const addPost = (title: string) =&gt;
+    setPosts(p =&gt; [...p, { id: Date.now(), title, published: false }]);
+  return (&lt;&gt;
+    &lt;NewPostForm onAdd={addPost} /&gt;   {/* changes the data */}
+    &lt;PostsTable posts={posts} /&gt;      {/* shows the data */}
+  &lt;/&gt;);
+}</code></pre>
+
+  <h2>Derived state: do not store what you can compute</h2>
+<pre><code>// Bad: two sources of truth that can get out of sync
+const [publishedCount, setPublishedCount] = useState(0);
+// Good: compute during render
+const publishedCount = posts.filter(p =&gt; p.published).length;</code></pre>
+
+  <span class="section-label">Quiz</span>
+  <h2>Quiz</h2>
+  <div class="quiz" data-answer="b">
+    <p class="q">1. <code>count</code> is 0. A click runs <code>setCount(count + 1); setCount(count + 1);</code>. What is count after the re-render?</p>
+    <ol><li>2</li><li>1</li><li>0</li><li>It throws</li></ol>
+    <details><summary>Show answer</summary><p><strong>b.</strong> Both calls use the same snapshot (0), so both set 1. Use <code>setCount(c =&gt; c + 1)</code> to get 2.</p></details>
+  </div>
+  <div class="quiz" data-answer="d">
+    <p class="q">2. Which correctly removes the todo with id 3 from state?</p>
+    <ol><li><code>todos.splice(2, 1); setTodos(todos)</code></li><li><code>delete todos[3]</code></li><li><code>setTodos(todos.pop())</code></li><li><code>setTodos(todos.filter(t =&gt; t.id !== 3))</code></li></ol>
+    <details><summary>Show answer</summary><p><strong>d.</strong> filter returns a new array. splice mutates the existing array, and passing the same array may not trigger a re-render.</p></details>
+  </div>
+  <div class="quiz" data-answer="a">
+    <p class="q">3. Why call <code>e.preventDefault()</code> in a form submit handler?</p>
+    <ol><li>To stop the browser from reloading the page</li><li>To clear the form</li><li>To validate inputs</li><li>To stop React re-rendering</li></ol>
+    <details><summary>Show answer</summary><p><strong>a.</strong> The browser's default submit sends the form and reloads the page, wiping your app state.</p></details>
+  </div>
+
+  <span class="section-label">Simple questions</span>
+  <h2>Simple questions</h2>
+  <p><strong>1. What is the difference between props and state?</strong></p>
+  <details><summary>Show answer</summary><p>Props come from the parent and are read-only inside the component. State is owned by the component itself and changed with its setter. A parent's state often becomes a child's props.</p></details>
+  <p><strong>2. Why must state updates be immutable?</strong></p>
+  <details><summary>Show answer</summary><p>React decides whether to re-render by comparing references (<code>Object.is</code>). If you mutate the same object, the reference is unchanged, so React may skip the update. New objects also make bugs easier to trace.</p></details>
+  <p><strong>3. What does "lifting state up" mean?</strong></p>
+  <details><summary>Show answer</summary><p>Moving state to the nearest common parent of the components that need it, then passing the value and change callbacks down as props.</p></details>
+
+  <span class="section-label">Your own test</span>
+  <div class="exercise">
+    <h3>Exercise: make the dashboard interactive</h3>
+    <p>Extend your dashboard from the previous lesson:</p>
+    <ol>
+      <li>Move <code>posts</code> into state in <code>App</code>.</li>
+      <li>Add a <code>NewPostForm</code> with a title input. Title must be at least 3 characters; show an error otherwise. Clear the input after adding.</li>
+      <li>Each row gets a "Publish/Unpublish" toggle button and a "Delete" button.</li>
+      <li>Add a filter: buttons "All / Published / Drafts" that change which rows show. The StatCards must stay correct (derive them, do not store them).</li>
+    </ol>
+    <details><summary>Show sample solution</summary>
+<pre><code>import { useState } from "react";
+
+type Post = { id: number; title: string; published: boolean; createdAt: string };
+type Filter = "all" | "published" | "drafts";
+
+function NewPostForm({ onAdd }: { onAdd: (title: string) =&gt; void }) {
+  const [title, setTitle] = useState("");
+  const [error, setError] = useState("");
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (title.trim().length &lt; 3) return setError("Title must be at least 3 characters");
+    onAdd(title.trim());
+    setTitle(""); setError("");
+  }
+  return (
+    &lt;form onSubmit={submit}&gt;
+      &lt;input value={title} onChange={e =&gt; setTitle(e.target.value)} placeholder="New post title" /&gt;
+      &lt;button&gt;Add&lt;/button&gt;
+      {error &amp;&amp; &lt;p role="alert"&gt;{error}&lt;/p&gt;}
+    &lt;/form&gt;
+  );
+}
+
+export default function App() {
+  const [posts, setPosts] = useState&lt;Post[]&gt;([]);
+  const [filter, setFilter] = useState&lt;Filter&gt;("all");
+
+  const add = (title: string) =&gt; setPosts(p =&gt; [...p,
+    { id: Date.now(), title, published: false, createdAt: new Date().toISOString().slice(0, 10) }]);
+  const toggle = (id: number) =&gt; setPosts(p =&gt; p.map(x =&gt; x.id === id ? { ...x, published: !x.published } : x));
+  const remove = (id: number) =&gt; setPosts(p =&gt; p.filter(x =&gt; x.id !== id));
+
+  const published = posts.filter(p =&gt; p.published).length;          // derived
+  const visible = posts.filter(p =&gt;
+    filter === "all" ? true : filter === "published" ? p.published : !p.published);
+
+  return (
+    &lt;main&gt;
+      &lt;p&gt;Posts {posts.length} · Published {published} · Drafts {posts.length - published}&lt;/p&gt;
+      &lt;NewPostForm onAdd={add} /&gt;
+      {(["all", "published", "drafts"] as Filter[]).map(f =&gt; (
+        &lt;button key={f} onClick={() =&gt; setFilter(f)} disabled={f === filter}&gt;{f}&lt;/button&gt;
+      ))}
+      &lt;ul&gt;
+        {visible.map(p =&gt; (
+          &lt;li key={p.id}&gt;
+            {p.title} {p.published ? "(published)" : "(draft)"}
+            &lt;button onClick={() =&gt; toggle(p.id)}&gt;{p.published ? "Unpublish" : "Publish"}&lt;/button&gt;
+            &lt;button onClick={() =&gt; remove(p.id)}&gt;Delete&lt;/button&gt;
+          &lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+    &lt;/main&gt;
+  );
+}</code></pre>
+    </details>
+  </div>
+</div>
+<script src="../assets/course.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

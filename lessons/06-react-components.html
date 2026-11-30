@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>React components and props</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-root="../" data-lesson="react-components">
+<div class="page">
+  <h1>Components, JSX and props</h1>
+  <p class="lead">React builds user interfaces from small reusable pieces called components. Each one is a function that returns what should appear on screen.</p>
+  <div class="meta"><span class="pill">Module 3</span><span class="pill">90 min</span></div>
+
+  <span class="section-label">Lesson</span>
+  <h2>Create a project</h2>
+<pre><code>npm create vite@latest react-practice -- --template react-ts
+cd react-practice
+npm install
+npm run dev        # open the URL it prints (usually http://localhost:5173)</code></pre>
+  <p>Open <code>src/App.tsx</code>. Delete its contents; we will write our own.</p>
+
+  <h2>Your first component</h2>
+<pre><code>// src/App.tsx
+function App() {
+  const name = "Ana";
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;Hello, {name}!&lt;/h1&gt;
+      &lt;p&gt;2 + 2 = {2 + 2}&lt;/p&gt;
+    &lt;/main&gt;
+  );
+}
+export default App;</code></pre>
+  <p>That HTML-looking syntax is <strong>JSX</strong>. It compiles to JavaScript function calls. Rules to remember:</p>
+  <ul>
+    <li>Component names start with a <strong>capital letter</strong>: <code>&lt;UserCard /&gt;</code>.</li>
+    <li>Return <strong>one root element</strong>. Use a fragment <code>&lt;&gt;...&lt;/&gt;</code> if you do not want an extra div.</li>
+    <li>Use <code>{ }</code> to put any JavaScript <em>expression</em> inside JSX.</li>
+    <li><code>class</code> becomes <code>className</code>; every tag must close: <code>&lt;img /&gt;</code>, <code>&lt;br /&gt;</code>.</li>
+  </ul>
+
+  <h2>Props: passing data in</h2>
+  <p>Props are the arguments of a component. They flow <strong>one way</strong>: parent to child. A child must never change its props.</p>
+<pre><code>type UserCardProps = {
+  name: string;
+  role: "admin" | "viewer";
+  avatarUrl?: string;
+};
+
+function UserCard({ name, role, avatarUrl = "https://i.pravatar.cc/80" }: UserCardProps) {
+  return (
+    &lt;div className="card"&gt;
+      &lt;img src={avatarUrl} alt="" width={40} /&gt;
+      &lt;strong&gt;{name}&lt;/strong&gt; &lt;span&gt;({role})&lt;/span&gt;
+    &lt;/div&gt;
+  );
+}
+
+function App() {
+  return (
+    &lt;&gt;
+      &lt;UserCard name="Ana" role="admin" /&gt;
+      &lt;UserCard name="Ben" role="viewer" /&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+
+  <h2>children</h2>
+<pre><code>function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+  return (&lt;section className="panel"&gt;&lt;h2&gt;{title}&lt;/h2&gt;{children}&lt;/section&gt;);
+}
+
+&lt;Panel title="Stats"&gt;&lt;p&gt;12 posts&lt;/p&gt;&lt;/Panel&gt;</code></pre>
+
+  <h2>Conditional rendering</h2>
+<pre><code>{isLoggedIn ? &lt;Dashboard /&gt; : &lt;Login /&gt;}
+{error &amp;&amp; &lt;p className="error"&gt;{error}&lt;/p&gt;}
+{count &gt; 0 &amp;&amp; &lt;Badge count={count} /&gt;}   // careful: {count &amp;&amp; ...} renders "0" when count is 0</code></pre>
+
+  <h2>Rendering lists</h2>
+<pre><code>const users = [
+  { id: 1, name: "Ana", role: "admin" as const },
+  { id: 2, name: "Ben", role: "viewer" as const },
+];
+
+&lt;ul&gt;
+  {users.map(u =&gt; (
+    &lt;li key={u.id}&gt;&lt;UserCard name={u.name} role={u.role} /&gt;&lt;/li&gt;
+  ))}
+&lt;/ul&gt;</code></pre>
+  <p>Each list item needs a stable, unique <code>key</code> (usually the database id) so React can tell items apart when the list changes. Do not use the array index if items can be reordered or removed.</p>
+
+  <h2>Thinking in components</h2>
+  <p>Look at a design and draw boxes: every box that has one job becomes a component. A typical admin page: <code>Layout</code> &rarr; <code>Sidebar</code>, <code>Header</code>, <code>StatsRow</code> &rarr; <code>StatCard</code>, <code>PostsTable</code> &rarr; <code>PostRow</code>.</p>
+
+  <span class="section-label">Quiz</span>
+  <h2>Quiz</h2>
+  <div class="quiz" data-answer="c">
+    <p class="q">1. Why does <code>&lt;userCard /&gt;</code> not render your component?</p>
+    <ol><li>Missing props</li><li>It needs a closing tag</li><li>Lowercase names are treated as HTML tags</li><li>JSX does not support self-closing tags</li></ol>
+    <details><summary>Show answer</summary><p><strong>c.</strong> React treats lowercase tags as built-in HTML elements. Components must start with a capital letter.</p></details>
+  </div>
+  <div class="quiz" data-answer="b">
+    <p class="q">2. <code>{items.length &amp;&amp; &lt;List /&gt;}</code> with an empty array shows&hellip;</p>
+    <ol><li>Nothing</li><li>The number 0</li><li>An empty List</li><li>An error</li></ol>
+    <details><summary>Show answer</summary><p><strong>b.</strong> <code>0 &amp;&amp; x</code> evaluates to 0, and React renders numbers. Use <code>items.length &gt; 0 &amp;&amp; ...</code>.</p></details>
+  </div>
+  <div class="quiz" data-answer="a">
+    <p class="q">3. What is the best <code>key</code> for rows of posts loaded from the database?</p>
+    <ol><li><code>post.id</code></li><li>The array index</li><li><code>Math.random()</code></li><li><code>post.title</code></li></ol>
+    <details><summary>Show answer</summary><p><strong>a.</strong> The id is unique and stable. Random keys change every render (re-creating every row); titles can repeat.</p></details>
+  </div>
+
+  <span class="section-label">Simple questions</span>
+  <h2>Simple questions</h2>
+  <p><strong>1. What are props, and can a component change its own props?</strong></p>
+  <details><summary>Show answer</summary><p>Props are inputs passed from the parent. They are read-only: a component must not modify them. To change data, the parent owns it as state and passes down a callback.</p></details>
+  <p><strong>2. What is JSX compiled to?</strong></p>
+  <details><summary>Show answer</summary><p>Plain JavaScript calls that create React elements (objects describing the UI), for example <code>jsx("h1", { children: "Hi" })</code>. That is why you can use JS expressions inside braces.</p></details>
+
+  <span class="section-label">Your own test</span>
+  <div class="exercise">
+    <h3>Exercise: static admin dashboard layout</h3>
+    <p>Build the first screen of your capstone admin dashboard, using hard-coded data (no state yet):</p>
+    <ol>
+      <li>A <code>StatCard</code> component with props <code>label</code> and <code>value</code>. Show three: Posts, Published, Drafts.</li>
+      <li>A <code>PostsTable</code> component that receives <code>posts: Post[]</code> and renders a table row per post (title, status, date), using <code>key</code>.</li>
+      <li>Show a "Draft" badge only for unpublished posts.</li>
+      <li>If the array is empty, show "No posts yet".</li>
+    </ol>
+    <details><summary>Show sample solution</summary>
+<pre><code>type Post = { id: number; title: string; published: boolean; createdAt: string };
+
+const posts: Post[] = [
+  { id: 1, title: "Hello world", published: true, createdAt: "2026-11-01" },
+  { id: 2, title: "Learning NestJS", published: false, createdAt: "2026-11-20" },
+];
+
+function StatCard({ label, value }: { label: string; value: number }) {
+  return (
+    &lt;div style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12 }}&gt;
+      &lt;div style={{ fontSize: 12, color: "#666" }}&gt;{label}&lt;/div&gt;
+      &lt;div style={{ fontSize: 28, fontWeight: 700 }}&gt;{value}&lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+
+function PostsTable({ posts }: { posts: Post[] }) {
+  if (posts.length === 0) return &lt;p&gt;No posts yet&lt;/p&gt;;
+  return (
+    &lt;table&gt;
+      &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Title&lt;/th&gt;&lt;th&gt;Status&lt;/th&gt;&lt;th&gt;Created&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+      &lt;tbody&gt;
+        {posts.map(p =&gt; (
+          &lt;tr key={p.id}&gt;
+            &lt;td&gt;{p.title}&lt;/td&gt;
+            &lt;td&gt;{p.published ? "Published" : &lt;span className="badge"&gt;Draft&lt;/span&gt;}&lt;/td&gt;
+            &lt;td&gt;{p.createdAt}&lt;/td&gt;
+          &lt;/tr&gt;
+        ))}
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+  );
+}
+
+export default function App() {
+  const published = posts.filter(p =&gt; p.published).length;
+  return (
+    &lt;main style={{ padding: 24, fontFamily: "system-ui" }}&gt;
+      &lt;h1&gt;Admin dashboard&lt;/h1&gt;
+      &lt;div style={{ display: "flex", gap: 12 }}&gt;
+        &lt;StatCard label="Posts" value={posts.length} /&gt;
+        &lt;StatCard label="Published" value={published} /&gt;
+        &lt;StatCard label="Drafts" value={posts.length - published} /&gt;
+      &lt;/div&gt;
+      &lt;PostsTable posts={posts} /&gt;
+    &lt;/main&gt;
+  );
+}</code></pre>
+    </details>
+  </div>
+</div>
+<script src="../assets/course.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

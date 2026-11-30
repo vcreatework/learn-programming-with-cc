@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Async JavaScript</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-root="../" data-lesson="js-async">
+<div class="page">
+  <h1>Async JavaScript: promises and async/await</h1>
+  <p class="lead">Every API call, database query and file read is asynchronous. If you understand this lesson, React data fetching and NestJS services will feel natural.</p>
+  <div class="meta"><span class="pill">Module 2</span><span class="pill">75 min</span></div>
+
+  <span class="section-label">Lesson</span>
+  <h2>Why async?</h2>
+  <p>JavaScript runs your code on a single thread. If it waited (blocked) for a network request, the whole page or server would freeze. Instead, slow work is started, and your code continues; when the result is ready, a callback runs. The <em>event loop</em> is what schedules those callbacks.</p>
+<pre><code>console.log("1");
+setTimeout(() =&gt; console.log("2"), 0);
+console.log("3");
+// prints 1, 3, 2: the timeout callback waits until the current code finishes</code></pre>
+
+  <h2>Promises</h2>
+  <p>A <strong>Promise</strong> is an object representing a value that will exist later. It is <em>pending</em>, then either <em>fulfilled</em> (with a value) or <em>rejected</em> (with an error).</p>
+<pre><code>fetch("https://jsonplaceholder.typicode.com/users/1")
+  .then(res =&gt; res.json())        // returns another promise
+  .then(user =&gt; console.log(user.name))
+  .catch(err =&gt; console.error("Failed:", err))
+  .finally(() =&gt; console.log("done"));</code></pre>
+
+  <h2>async / await</h2>
+  <p><code>async</code>/<code>await</code> is nicer syntax for the same promises. <code>await</code> pauses <em>this function</em> (not the whole program) until the promise settles.</p>
+<pre><code>async function getUserName(id) {
+  try {
+    const res = await fetch(`https://jsonplaceholder.typicode.com/users/${id}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);   // fetch does NOT throw on 404/500
+    const user = await res.json();
+    return user.name;
+  } catch (err) {
+    console.error("Could not load user", err);
+    return null;
+  }
+}
+
+getUserName(1).then(console.log);   // an async function always returns a promise</code></pre>
+  <div class="callout warn"><p><code>fetch</code> only rejects on network failure. A 404 or 500 response still resolves. Always check <code>res.ok</code>.</p></div>
+
+  <h2>Running things in parallel</h2>
+<pre><code>// Slow: one after another (about 2x the time)
+const a = await getUserName(1);
+const b = await getUserName(2);
+
+// Fast: start both, then wait for both
+const [x, y] = await Promise.all([getUserName(1), getUserName(2)]);
+
+// Promise.all rejects as soon as one fails. To get every result, failures included:
+const results = await Promise.allSettled([getUserName(1), getUserName(999)]);
+// [{ status: "fulfilled", value: ... }, { status: "fulfilled", value: null }]</code></pre>
+
+  <h2>Creating your own promise</h2>
+<pre><code>const sleep = (ms) =&gt; new Promise(resolve =&gt; setTimeout(resolve, ms));
+await sleep(500);   // wait half a second</code></pre>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>Forgetting <code>await</code>:</strong> you get a Promise object instead of the data.</li>
+    <li><strong><code>await</code> inside <code>forEach</code>:</strong> it does not wait. Use <code>for...of</code> (sequential) or <code>Promise.all(items.map(...))</code> (parallel).</li>
+    <li><strong>Unhandled rejections:</strong> every promise chain needs a <code>catch</code> or <code>try/catch</code> somewhere.</li>
+  </ul>
+
+  <span class="section-label">Quiz</span>
+  <h2>Quiz</h2>
+  <div class="quiz" data-answer="d">
+    <p class="q">1. What does this print? <code>console.log("A"); Promise.resolve().then(() =&gt; console.log("B")); console.log("C");</code></p>
+    <ol><li>A B C</li><li>B A C</li><li>A C only</li><li>A C B</li></ol>
+    <details><summary>Show answer</summary><p><strong>d.</strong> <code>.then</code> callbacks run after the current synchronous code finishes, even if the promise is already resolved.</p></details>
+  </div>
+  <div class="quiz" data-answer="b">
+    <p class="q">2. A server returns HTTP 500. What does <code>await fetch(url)</code> do?</p>
+    <ol><li>Throws an error</li><li>Resolves with a response where <code>res.ok</code> is false</li><li>Returns undefined</li><li>Retries automatically</li></ol>
+    <details><summary>Show answer</summary><p><strong>b.</strong> fetch resolves for any HTTP response. You must check <code>res.ok</code> or <code>res.status</code> yourself.</p></details>
+  </div>
+  <div class="quiz" data-answer="a">
+    <p class="q">3. You need data from 3 independent endpoints. Fastest correct approach?</p>
+    <ol><li><code>await Promise.all([...])</code></li><li>Three <code>await</code>s in a row</li><li><code>forEach</code> with <code>await</code></li><li><code>setTimeout</code> for each</li></ol>
+    <details><summary>Show answer</summary><p><strong>a.</strong> Promise.all starts all requests at once and waits for all of them.</p></details>
+  </div>
+
+  <span class="section-label">Simple questions</span>
+  <h2>Simple questions</h2>
+  <p><strong>1. What are the three states of a promise?</strong></p>
+  <details><summary>Show answer</summary><p>Pending, fulfilled (resolved with a value), rejected (with an error). Once settled it never changes.</p></details>
+  <p><strong>2. What does an <code>async</code> function return?</strong></p>
+  <details><summary>Show answer</summary><p>Always a Promise. If you <code>return 5</code>, callers receive a promise that resolves to 5. If it throws, the promise rejects.</p></details>
+  <p><strong>3. Why doesn't <code>await</code> freeze the browser?</strong></p>
+  <details><summary>Show answer</summary><p><code>await</code> only pauses the current async function. The event loop keeps running other code (clicks, rendering) and resumes the function when the promise settles.</p></details>
+
+  <span class="section-label">Your own test</span>
+  <div class="exercise">
+    <h3>Exercise: user dashboard data loader</h3>
+    <p>Using the free fake API <code>https://jsonplaceholder.typicode.com</code>, write <code>loadDashboard(userId)</code> that:</p>
+    <ol>
+      <li>Loads <code>/users/:id</code>, <code>/users/:id/posts</code> and <code>/users/:id/todos</code> <strong>in parallel</strong>.</li>
+      <li>Returns <code>{ name, postCount, openTodos }</code> where openTodos is the number of todos with <code>completed: false</code>.</li>
+      <li>Throws a clear error if any response is not ok.</li>
+      <li>Bonus: a <code>withTimeout(promise, ms)</code> helper that rejects if it takes longer than <code>ms</code>.</li>
+    </ol>
+    <details><summary>Show sample solution</summary>
+<pre><code>const BASE = "https://jsonplaceholder.typicode.com";
+
+async function getJson(path) {
+  const res = await fetch(BASE + path);
+  if (!res.ok) throw new Error(`GET ${path} failed: ${res.status}`);
+  return res.json();
+}
+
+function withTimeout(promise, ms) {
+  const timeout = new Promise((_, reject) =&gt;
+    setTimeout(() =&gt; reject(new Error(`Timed out after ${ms} ms`)), ms));
+  return Promise.race([promise, timeout]);
+}
+
+async function loadDashboard(userId) {
+  const [user, posts, todos] = await withTimeout(Promise.all([
+    getJson(`/users/${userId}`),
+    getJson(`/users/${userId}/posts`),
+    getJson(`/users/${userId}/todos`),
+  ]), 5000);
+  return {
+    name: user.name,
+    postCount: posts.length,
+    openTodos: todos.filter(t =&gt; !t.completed).length,
+  };
+}
+
+loadDashboard(1).then(console.log).catch(e =&gt; console.error(e.message));
+// { name: 'Leanne Graham', postCount: 10, openTodos: (a number) }</code></pre>
+    </details>
+  </div>
+</div>
+<script src="../assets/course.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>
